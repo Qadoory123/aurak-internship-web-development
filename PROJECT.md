@@ -13,7 +13,7 @@ in progress, and pending. Target user: a student or freelancer managing
 a handful of active projects.
 
 ## Core Features
-1. Create, view, and delete projects
+1. Create, view, edit, and delete projects
 2. Create, view, edit, and delete tasks within a project
 3. Task status tracking (todo / in-progress / done)
 4. Task priority tagging (low / medium / high)
@@ -43,7 +43,8 @@ a handful of active projects.
 - GET    /api/projects        - list all projects
 - POST   /api/projects        - create a project
 - GET    /api/projects/:id    - get one project
-- DELETE /api/projects/:id    - delete a project
+- PUT    /api/projects/:id    - update a project
+- DELETE /api/projects/:id    - delete a project (cascades: also deletes all tasks under that project)
 
 ### Tasks
 - GET    /api/tasks           - list all tasks (optional ?projectId= filter)
