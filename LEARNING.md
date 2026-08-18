@@ -529,6 +529,46 @@ Finally, I wrote complete READMEs for both the frontend and backend repositories
 
 Today's task had no new concept to learn, and that was the point. Completing a feature, testing it, cleaning up after myself, and documenting it accurately is a different kind of work than building something for the first time, and it is just as real a part of professional development. The bugs I caught today, a leftover CSS property, an untouched template file, were not new mistakes. They were old habits from earlier weeks resurfacing, which is exactly why a dedicated polish and documentation pass matters even when the underlying features already work.
 
+## Capstone: Project Definition & Full-Stack Architecture
+
+### Planning Before Writing Code
+Before writing any code for TaskFlow, I wrote a PROJECT.md defining the pitch, target user, core features, data model, and API endpoint list. Planning a two-resource data model meant thinking about relationships for the first time rather than a single flat resource. Project and Task connect through a `projectId` field on Task, which meant the backend needed to handle cascading deletes: removing a project's tasks whenever the project itself is deleted, so nothing is left pointing at a resource that no longer exists.
+
+### Route Params vs Query Params
+Combining Add and Edit into a single `AddEditTask.jsx` page clarified the real difference between a route param and a query param. A route param like `/tasks/:id` identifies an existing resource to edit, captured through `useParams()`. A query param like `/tasks/new?projectId=1` passes context into a page that is creating something new and has no id yet, read through `useSearchParams()`. Checking which one is present in the URL is what decides whether the page renders in add mode or edit mode.
+
+```jsx
+const { id } = useParams();
+const [searchParams] = useSearchParams();
+const projectIdFromQuery = searchParams.get("projectId");
+
+const isEditMode = Boolean(id);
+```
+
+### A File-Location Bug Worth Remembering
+`App.jsx` had accidentally been created inside `src/pages/` instead of directly inside `src/`, so the app kept rendering Vite's default template no matter how many times I pasted the correct code, since I was editing the wrong copy the whole time. I only caught it by reading the editor's file path breadcrumb instead of trusting the open tab's filename. The lesson: two files can share a name in different folders, so when pasted code seems to have no effect, check exactly where the open file actually lives before assuming the code itself is wrong.
+
+## Capstone: Backend Scaffold & Data Model API
+
+### Splitting Routes Into Their Own Files
+Earlier backends kept every route inside a single `server.js`. For TaskFlow I split routes into a `routes/` folder instead, one file per resource. `server.js` now only configures middleware (`cors()` and `express.json()`) and mounts each resource's routes with `app.use()`:
+
+```javascript
+const projectsRouter = require("./routes/projects");
+const tasksRouter = require("./routes/tasks");
+
+app.use("/api/projects", projectsRouter);
+app.use("/api/tasks", tasksRouter);
+```
+
+This is the same separation-of-concerns idea from splitting `api.js` and `ui.js` back in Week 2, just applied to the backend this time. Each resource file only knows about its own endpoints, so reading `routes/tasks.js` tells you exactly how tasks are handled without wading through project logic.
+
+### Seeding Realistic Data
+Instead of empty placeholder arrays, I seeded both resources with realistic in-memory data, three projects and five tasks, with each task carrying a `projectId` field linking it back to a project. This mirrors the relationship defined in PROJECT.md and set up the cascading delete behavior needed later.
+
+### Suspending a Process Is Not the Same as Ending It
+I hit an `EADDRINUSE` error trying to restart the server, because suspending the process with Ctrl+Z had left it still holding port 5000 instead of actually stopping it. Killing the suspended process before restarting resolved it. Worth remembering for any future terminal work.
+
 ### Complete CRUD API for Capstone Resource
 
 Today's task extended TaskFlow's backend from read-only to a full CRUD API, adding create, update, and delete on top of yesterday's GET endpoints.
@@ -540,3 +580,134 @@ For projects, my secondary resource, I added POST /api/projects with the same va
 The validation and status code logic followed the same shape across every route: check the input first, return an early 400 if something required is missing, only touch the in-memory array once the input is valid, and return the right status code, 201 for created, 200 for a normal success, 404 when the target id can't be found. Seeing that pattern repeat consistently across both resources confirmed it's a real convention and not something specific to a single route.
 
 Testing every case in Postman, valid POST, invalid POST, PUT on a real id, PUT on a missing id, and DELETE on both a real and missing id, confirmed all the status codes behave exactly as expected before touching the frontend tomorrow.
+
+## Capstone: Frontend Scaffold & Live Connection to My Own API
+
+### Loading Two Resources Together with Promise.all
+The core connection point for TaskFlow's frontend is `AppContext`, which fetches both projects and tasks from my own API inside a single `loadAll()` function. Instead of awaiting each fetch one after another, I used `Promise.all` to run both requests at the same time:
+
+```javascript
+async function loadAll() {
+  const [projectsRes, tasksRes] = await Promise.all([
+    fetch(`${API_URL}/api/projects`),
+    fetch(`${API_URL}/api/tasks`)
+  ]);
+  const projects = await projectsRes.json();
+  const tasks = await tasksRes.json();
+  setProjects(projects);
+  setTasks(tasks);
+}
+```
+
+This runs inside `useEffect` with an empty dependency array, the same one-time-fetch-on-mount pattern from Week 4, just now applied to two resources talking to a server I built myself instead of JSONPlaceholder.
+
+### Why Loading and Error States Matter More With My Own Backend
+Handling loading and error states properly mattered more here than with a public API, since my own server can go down, restart, or lose its public CodeSandbox URL between sessions, all of which happened directly while testing this. The app needs to show a real loading state while the fetch is in progress and a real error state if the server can't be reached, rather than assuming the happy path will always succeed.
+
+### Catching Backend Gaps From the Frontend Side
+Building the frontend surfaced two gaps in the backend that it depended on: a project card's delete button needed a `DELETE /api/projects/:id` route that didn't exist yet, and the task form's `priority` and `description` fields were being sent to the server but silently dropped, since POST and PUT only read `title`, `projectId`, and `status`. I fixed both by tracing what the frontend was actually sending against what the backend routes were actually reading, the same debugging habit from the Week 6 description field bug, just applied to a new project.
+
+## Capstone: Create & Edit Flows (Controlled Forms + API)
+
+### One Form, Two Purposes
+`AddEditTask.jsx` handles both create and edit through a single controlled form component rather than two separate ones. `/tasks/new` renders the form empty, while `/tasks/:id/edit` triggers a `useEffect` that finds the matching task from state already loaded in `AppContext` and pre-fills every field before the user sees it. Since tasks are already fetched once on mount by `AppContext`, no second API call was needed to support the edit form, the data was already sitting in state.
+
+### A Type Mismatch That Would Have Failed Silently
+URL parameters and `<select>` values are always strings in the browser, but the backend stores `projectId` as a number. Without converting `formData.projectId` back to a number with `Number()` before sending it in the POST or PUT body, a newly created task would not have matched its project correctly on the project detail page, since `"3" === 3` evaluates to `false` in JavaScript.
+
+```javascript
+const payload = {
+  ...formData,
+  projectId: Number(formData.projectId)
+};
+```
+
+This is the same category of bug as the description field silently dropped by the backend in Week 6: two sides of a system agreeing on a concept but not the exact value representing it. Catching it before it became a real bug reinforced the habit of checking exactly what the frontend sends against exactly what the backend expects to receive.
+
+### Checking What's Actually on Disk
+While building this, a copy-paste mistake in CodeSandbox overwrote `AppContext.jsx` entirely with the new form's content, which surfaced as a blank page with a console error saying `AppContext.jsx` did not export `useApp`, technically true at that moment since the file no longer contained the context code at all. Running `cat` on the file directly in the terminal, bypassing the editor entirely, revealed the overwrite immediately. The lesson from earlier weeks held again: when something looks broken that should not be, check what is actually saved on disk before assuming the logic is wrong.
+
+## Capstone: Delete, Detail View & Global State Polish
+
+### Reusing Context Data Instead of Refetching
+The Task Detail page reuses the `useParams` pattern from earlier routing work, but this time reads from data already sitting in Context rather than fetching it again. Since `AppContext` already loads all tasks and projects on mount through `loadAll()`, the detail page just needed to find the matching task by id. The same `Number(id)` conversion mattered again here, since `useParams` always returns a string and `task.id` is stored as a number, so the comparison would silently fail without it.
+
+### Deciding Where State Should Live
+Deciding where `searchTerm` and `statusFilter` should live was a repeat of the same reasoning from the Week 5 capstone's category filter. Only the Dashboard needs to know the current search text or selected status, so both stayed as local `useState` rather than being added to Context. Context is for state multiple unrelated components need to reach; this state has exactly one consumer, so a local state is the simpler and more correct choice.
+
+### Chaining Filters
+Combining search and status filter clarified how to chain two independent conditions cleanly, using a single `filter()` call that checks both conditions together rather than filtering the array twice:
+
+```javascript
+const filteredTasks = tasks.filter(task => {
+  const matchesSearch = task.title.toLowerCase().includes(searchTerm.toLowerCase());
+  const matchesStatus = statusFilter === "all" || task.status === statusFilter;
+  return matchesSearch && matchesStatus;
+});
+```
+
+## Capstone: Responsive Design, UX & Reusable Components
+
+### Design Tokens and Centralized Styling
+Design tokens mean defining every color, spacing value, border radius, and font size once as a CSS variable at the top of `App.css`, then referencing those variables everywhere instead of hardcoding raw values inside individual component styles. This is a different mental model from writing ad hoc colors and spacing per component and eyeballing consistency. With tokens, consistency is enforced structurally rather than by memory. Dark mode became a natural extension of this system: a `.theme-dark` class redefines the same variable names with different values, so every component that already reads `var(--color-surface)` or `var(--color-text)` automatically repaints correctly, with zero dark-mode-specific rules needed inside the components themselves.
+
+### Mobile-First Responsive Design
+Building layouts mobile-first means writing the base CSS rule as a single column, then using `min-width` media queries to add columns as the viewport grows, rather than designing a desktop layout first and compressing it down for small screens. I applied this to the project grid (one column, then two at 640px, then three at 1024px), the dashboard stat boxes (a 2x2 grid on mobile expanding to a single row of four on desktop), and the navbar, which collapses into a hamburger menu below 640px. Thinking about the smallest screen first made the breakpoints feel like deliberate decisions instead of afterthoughts.
+
+### A Silent Contract Mismatch: Theme Class vs Theme State
+The wrapper in `App.jsx` was rendering `className={`app-wrapper ${theme}`}`, so when the theme state was `"dark"`, the class applied to the page was literally `dark`. The CSS, however, was written to look for a class called `theme-dark`. Neither side threw any error. The toggle button's label correctly flipped between "Light" and "Dark" because that text just reads the raw state value, but the page colors never changed, since `dark` matched nothing in the stylesheet. This is the same category of bug as the description field silently dropped in Week 6 and the `projectId` string-versus-number mismatch earlier in this capstone: two pieces of code agreeing on a concept but not the exact string or value representing it. I caught it by comparing the exact class name the component was outputting against the exact class name the CSS was matching, rather than assuming the bug lived inside the CSS rules themselves. The fix was one line: mapping `theme === "dark"` to the literal string `"theme-dark"` instead of passing the state value straight through.
+
+### Composing Reusable Components
+Five new components came out of this pass: `Button`, a thin wrapper so every button shares one styling contract; `Modal`, a generic overlay shell that knows nothing about what it displays, just a backdrop and a centered box, with click-outside-to-close behavior that stops event bubbling; `ConfirmDialog`, built on top of `Modal` and `Button` specifically for delete confirmations, replacing every `window.confirm()` call with a real in-app dialog; `FormField`, wrapping the repeated label-plus-input-plus-error pattern from earlier forms; and `Toast`, a small dismissible success message. Building `ConfirmDialog` out of `Modal` and `Button`, rather than writing its own markup from scratch, was a more real version of "reusability" than just extracting a function: it meant the design system's pieces actually compose together instead of just sitting next to each other.
+
+## Capstone: Clean Code, Error Handling & Pre-Deployment Prep
+
+### A Feature Can Work and Still Be Unsafe
+The delete buttons on `ProjectCard` and `TaskCard` called their delete functions without awaiting them or catching errors, so if the backend had ever been down or returned an error, the card would have just sat there with no feedback and no way to know anything failed. The happy path always worked, which is exactly why the gap had gone unnoticed. The fix was making both delete actions async, wrapped in try/catch, with an inline error message on failure.
+
+### Express Doesn't Return JSON by Default on Failure
+Express doesn't return JSON when a route doesn't exist or when something throws unexpectedly; it falls back to its own default HTML error page, which breaks any frontend code that assumes every response is JSON. Adding a catch-all 404 handler and a global error handler at the end of `server.js`, in that order, closes that gap:
+
+```javascript
+app.use((req, res) => {
+  res.status(404).json({ error: "Route not found" });
+});
+
+app.use((err, req, res, next) => {
+  console.error(err);
+  res.status(500).json({ error: "Something went wrong" });
+});
+```
+
+### Why Client-Side Routes Break on a Hard Refresh
+Client-side routes like `/projects/3` only exist inside React Router, running in the browser. A hard refresh sends a real request to the server for that exact path, and since no file matches it, the host returns its own 404 before React ever loads. The fix is a rewrite rule in `vercel.json` telling Vercel to serve `index.html` for any path and let the client-side router take over from there.
+
+```json
+{
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+}
+```
+
+### Environment Variables Instead of a Hardcoded API URL
+Converting the hardcoded `API_URL` into a Vite environment variable (`import.meta.env.VITE_API_URL`, with a fallback for local development) clarified why hardcoding a backend URL is fragile at the deployment stage specifically. Once the backend moves to a real host, the old CodeSandbox URL no longer resolves. With an environment variable, updating the API's location becomes a Vercel dashboard setting instead of a code change and a redeploy.
+
+## Capstone: Final Deployment & Professional Documentation
+
+### A Successful Build Is Not the Same as a Working App
+A clean build only proves the code compiles. Testing the live deployment thoroughly, refreshing directly on a project detail page and a task detail page, running a full create, edit, and delete cycle for both resources, and confirming each step survived a hard refresh, is what actually proved the frontend was talking to the real backend in production and not just rendering from stale local state.
+
+### Setting Environment Variables in Vercel's Dashboard
+Setting `VITE_API_URL` as an environment variable in Vercel's dashboard before deploying, rather than hardcoding the backend URL, was the direct payoff of the pre-deployment prep work. Seeing that variable actually get read correctly in production confirmed the whole point of that earlier setup: changing where the backend lives becomes a dashboard setting, not a code change.
+
+### Documentation Should Be Honest About What Isn't Done
+A README for a finished product needs to be honest about what is not done yet, not just what is. Since the backend is intentionally still running on a devbox rather than a permanent cloud host, stating this plainly under a clear Deployment Status section is more professional than leaving a live API link as an empty placeholder, which would look like an oversight rather than a documented, deliberate scope decision. Writing a Next Steps section (cloud backend deployment, a real database, authentication) reinforced the same lesson: a strong technical deliverable includes a clear-eyed account of its own boundaries.
+
+## Recurring Pattern: Silent Contract Mismatches
+
+Looking back across the internship, the same category of bug shows up repeatedly in different forms: two sides of a system agreeing on a concept but not the exact value or string representing it, with no error thrown by either side.
+
+- **Week 6:** the frontend sent a `description` field that the backend's POST route never read, so it was silently dropped.
+- **TaskFlow capstone:** `projectId` arrived from the URL and form inputs as a string, while the backend stored it as a number, so `"3" === 3` failed silently.
+- **TaskFlow capstone:** the theme wrapper rendered the raw state value (`dark`) while the CSS was written to match a different class name (`theme-dark`), so dark mode never visually applied even though the state itself updated correctly.
+
+None of these threw a console error. All three were caught by the same habit: comparing exactly what one side of the system sends or outputs against exactly what the other side reads or expects, rather than assuming a bug lives deeper in the logic than it actually does. This is the single debugging skill I'd say compounded the most across the whole internship.
