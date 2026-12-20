@@ -23,7 +23,7 @@ TaskFlow is a full-stack project and task manager built as the internship capsto
 **Live app:** [taskflow-qadoory.vercel.app](https://taskflow-qadoory.vercel.app)
 **Code:** [/taskflow-frontend](./taskflow-frontend) and [/taskflow-backend](./taskflow-backend)
 
-Note: the backend currently runs on a free-tier devbox rather than a permanent host, so it can go idle after periods of inactivity. Moving it to a permanent host is the next step for this project.
+The frontend is deployed on Vercel and the backend API is deployed on Render: [taskflow-backend-mrtp.onrender.com](https://taskflow-backend-mrtp.onrender.com). The backend runs on Render's free tier, so the first load after a period of inactivity can take up to a minute while it wakes up.
 
 ---
 
