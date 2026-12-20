@@ -2,8 +2,6 @@
 
 **Abdalqader Ahmed**
 
-Student ID: 2024006653
-
 University: American University of Ras Al Khaimah (AURAK)
 
 Internship: Sohail Smart Solutions — Tech & Product Track
