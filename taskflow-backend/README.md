@@ -64,11 +64,10 @@ Every route returns proper HTTP status codes: `200` for success, `201` for creat
 
 ## Deployment Status
 
-This backend is not deployed to a permanent cloud host for this capstone. It runs locally (or on a temporary CodeSandbox devbox URL during development/demo), and the deployed frontend points at that URL via `VITE_API_URL`. Deploying this API to a permanent host (Render, Railway, etc.) is the documented next step — see **Next Steps** below.
+This backend is deployed on Render: [taskflow-backend-mrtp.onrender.com](https://taskflow-backend-mrtp.onrender.com). The deployed frontend points at that URL via `VITE_API_URL`. It runs on Render's free tier, so the service sleeps when idle and the first request after a break can take up to a minute. Data is still stored in memory, so projects and tasks reset when the service restarts.
 
 
 ## Next Steps
 
-- **Deploy to a permanent host:** move off a local/CodeSandbox devbox onto Render or Railway so the API has a stable, always-on URL.
 - **Persistent storage:** replace the in-memory `projects` and `tasks` arrays with a real database (MongoDB or PostgreSQL/SQL) so data survives server restarts.
 - **Authentication:** add user accounts and require a valid session for write operations, associating each project and task with the user who created it.
