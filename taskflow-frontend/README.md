@@ -4,7 +4,11 @@ React frontend for TaskFlow, a full-stack project and task manager built for the
 
 ## Live App
 
-[https://taskflow-qadoory.vercel.app](https://taskflow-qadoory.vercel.app)
+[https://taskflow-qadoory.vercel.app]
+
+(https://taskflow-qadoory.vercel.app)
+
+The backend API is deployed on Render at [taskflow-backend-mrtp.onrender.com](https://taskflow-backend-mrtp.onrender.com), and the frontend reaches it through `VITE_API_URL`. On Render's free tier the backend sleeps when idle, so the first load after a break can take up to a minute.
 
 ## Features
 
@@ -61,6 +65,6 @@ This app is a single-page application using client-side routing (React Router). 
 
 ## Next Steps
 
-- **Cloud backend deployment:** move `taskflow-backend` off a local/CodeSandbox URL onto a permanent host (Render or Railway), then update `VITE_API_URL` in Vercel's environment variables to point at it — no frontend code changes required.
+
 - **Database:** replace the backend's in-memory arrays with a real database (MongoDB or a SQL database like PostgreSQL), so projects and tasks persist across server restarts instead of resetting.
 - **Authentication:** add login/signup so the app recognizes individual users and scopes projects and tasks to the logged-in user, turning this into a real multi-user product instead of a single shared dataset.
