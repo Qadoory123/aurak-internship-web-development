@@ -64,7 +64,7 @@ Every route returns proper HTTP status codes: `200` for success, `201` for creat
 
 ## Deployment Status
 
-This backend is deployed on Render: [taskflow-backend-mrtp.onrender.com](https://taskflow-backend-mrtp.onrender.com). The deployed frontend points at that URL via `VITE_API_URL`. It runs on Render's free tier, so the service sleeps when idle and the first request after a break can take up to a minute. Data is still stored in memory, so projects and tasks reset when the service restarts.
+This backend is deployed on Render: [taskflow-backend-mrtp.onrender.com/api/health](https://taskflow-backend-mrtp.onrender.com/api/health). The deployed frontend points at that URL via `VITE_API_URL`. It runs on Render's free tier, so the service sleeps when idle and the first request after a break can take up to a minute. Data is still stored in memory, so projects and tasks reset when the service restarts.
 
 
 ## Next Steps
