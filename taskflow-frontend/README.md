@@ -8,7 +8,7 @@ React frontend for TaskFlow, a full-stack project and task manager built for the
 
 (https://taskflow-qadoory.vercel.app)
 
-The backend API is deployed on Render at [taskflow-backend-mrtp.onrender.com](https://taskflow-backend-mrtp.onrender.com), and the frontend reaches it through `VITE_API_URL`. On Render's free tier the backend sleeps when idle, so the first load after a break can take up to a minute.
+The backend API is deployed on Render at [taskflow-backend-mrtp.onrender.com/api/health](https://taskflow-backend-mrtp.onrender.com/api/health), and the frontend reaches it through `VITE_API_URL`. On Render's free tier the backend sleeps when idle, so the first load after a break can take up to a minute.
 
 ## Features
 
