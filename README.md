@@ -23,7 +23,7 @@ TaskFlow is a full-stack project and task manager built as the internship capsto
 **Live app:** [taskflow-qadoory.vercel.app](https://taskflow-qadoory.vercel.app)
 **Code:** [/taskflow-frontend](./taskflow-frontend) and [/taskflow-backend](./taskflow-backend)
 
-The frontend is deployed on Vercel and the backend API is deployed on Render: [taskflow-backend-mrtp.onrender.com](https://taskflow-backend-mrtp.onrender.com). The backend runs on Render's free tier, so the first load after a period of inactivity can take up to a minute while it wakes up.
+The frontend is deployed on Vercel and the backend API is deployed on Render: [taskflow-backend-mrtp.onrender.com](https://taskflow-backend-mrtp.onrender.com/api/health). The backend runs on Render's free tier, so the first load after a period of inactivity can take up to a minute while it wakes up.
 
 ---
 
@@ -50,9 +50,6 @@ The frontend is deployed on Vercel and the backend API is deployed on Render: [t
 | [User Directory](./first-react-app) | React app with reusable components, props, useState search filtering, useEffect live data fetching, controlled forms, React Router, and Context API theming | React, Vite, React Router, Context API |
 | [Notes & Tasks App](./notes-tasks-app) | Self-planned and self-built app for adding, filtering, and deleting notes/tasks by category, with Context-managed state and localStorage persistence | React, Vite, Context API, localStorage |
 
-**Live apps:**
-- [User Directory](https://aurak-internship-web-development.vercel.app)
-- [Notes & Tasks App](https://notes-tasks-app-mu.vercel.app)
 
 ### Week 6 — Backend Foundations & Full-Stack Connection
 
